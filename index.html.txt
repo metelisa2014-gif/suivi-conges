@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi des Repos - DR Justice Kasserine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root { --primary: #1e3a8a; --secondary: #3b82f6; --accent: #f59e0b; --danger: #ef4444; --success: #10b981; }
+        body { font-family: 'Roboto', 'Cairo', sans-serif; background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); min-height: 100vh; }
+        .arabic { font-family: 'Cairo', sans-serif; direction: rtl; }
+        .glass { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); }
+        .card-hover { transition: all 0.3s; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .sidebar-item { transition: all 0.3s; border-right: 3px solid transparent; }
+        .sidebar-item:hover, .sidebar-item.active { background: rgba(59,130,246,0.1); border-right-color: #3b82f6; color: #1e3a8a; }
+        .alert-row { background: rgba(239,68,68,0.1) !important; border-left: 4px solid #ef4444; }
+        .milk-row { background: rgba(16,185,129,0.1) !important; border-left: 4px solid #10b981; }
+        .scale-in { animation: scaleIn 0.3s ease; }
+        @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <!-- Login -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center p-4">
+        <div class="glass rounded-2xl shadow-2xl p-8 w-full max-w-md scale-in">
+            <div class="text-center mb-8">
+                <div class="w-24 h-24 bg-gradient-to-br from-blue-900 to-blue-700 rounded-full mx-auto mb-4 flex items-center justify-center shadow-lg">
+                    <i class="fas fa-balance-scale text-4xl text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-blue-900 mb-1">Direction RÈgionale de la Justice</h1>
+                <h2 class="text-xl font-semibold text-blue-700">Kasserine</h2>
+                <p class="text-gray-600 mt-2 font-medium">Suivi des Repos des EmployÈs</p>
+                <p class="text-sm text-gray-500">‰Ÿ«„ „ «»⁄… —«Õ«  «·„ÊŸ›Ì‰</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nom d'utilisateur / «”„ «·„” Œœ„</label>
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-3 top-3.5 text-gray-400"></i>
+                        <input type="text" id="username" class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition" placeholder="admin" required>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Mot de passe / ﬂ·„… «·„—Ê—</label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-3 top-3.5 text-gray-400"></i>
+                        <input type="password" id="password" class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition" placeholder="ïïïï" required>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Type / «·’‰›</label>
+                    <select id="userType" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white">
+                        <option value="admin">Administrateur / „œÌ—</option>
+                        <option value="agent">Agent / ⁄Ê‰</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-900 to-blue-700 text-white py-3 rounded-lg hover:from-blue-800 hover:to-blue-600 transition duration-300 font-semibold shadow-lg">
+                    <span>Se connecter /  ”ÃÌ· «·œŒÊ·</span>
+                    <i class="fas fa-sign-in-alt ml-2"></i>
+                </button>
+            </form>
+            
+            <div class="mt-6 text-center">
+                <button onclick="toggleLang()" class="text-blue-900 hover:text-blue-700 font-medium transition">
+                    <i class="fas fa-globe mr-2"></i>
+                    <span id="langBtn">«·⁄—»Ì…</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="hidden min-h-screen">
+        <!-- Sidebar -->
+        <div class="fixed left-0 top-0 h-full w-64 bg-white shadow-2xl z-50 overflow-y-auto">
+            <div class="p-6 bg-gradient-to-br from-blue-900 to-blue-800 text-white text-center">
+                <div class="w-16 h-16 bg-white bg-opacity-20 rounded-full mx-auto mb-3 flex items-center justify-center">
+                    <i class="fas fa-balance-scale text-2xl"></i>
+                </div>
+                <h3 class="font-bold text-sm">DR Justice Kasserine</h3>
+                <p class="text-xs text-blue-200 mt-1" id="userDisplay">Admin</p>
+            </div>
+            
+            <nav class="mt-4">
+                <a href="#" onclick="show('dashboard')" class="sidebar-item active flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50">
+                    <i class="fas fa-home w-6 text-center"></i>
+                    <span class="ml-3 text-sm">Tableau de bord / ·ÊÕ… «· Õﬂ„</span>
+                </a>
+                <a href="#" onclick="show('employees')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50">
+                    <i class="fas fa-users w-6 text-center text-blue-600"></i>
+                    <span class="ml-3 text-sm">Gestion EmployÈs / «·„ÊŸ›Ì‰</span>
+                </a>
+                <a href="#" onclick="show('maladie')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50">
+                    <i class="fas fa-hospital w-6 text-center text-red-500"></i>
+                    <span class="ml-3 text-sm">CongÈs Maladie / ⁄ÿ· «·„—÷</span>
+                </a>
+                <a href="#" onclick="show('repos')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50">
+                    <i class="fas fa-umbrella-beach w-6 text-center text-green-500"></i>
+                    <span class="ml-3 text-sm">CongÈs Ordinaires / «·«” —«Õ…</span>
+                </a>
+                <a href="#" onclick="show('absences')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50">
+                    <i class="fas fa-user-times w-6 text-center text-orange-500"></i>
+                    <span class="ml-3 text-sm">Absences / «·€Ì«»« </span>
+                </a>
+                <a href="#" onclick="show('alerts')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50">
+                    <i class="fas fa-exclamation-triangle w-6 text-center text-yellow-500"></i>
+                    <span class="ml-3 text-sm">Alertes / «· ‰»ÌÂ« </span>
+                    <span id="alertBadge" class="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-0.5 hidden">0</span>
+                </a>
+                <a href="#" onclick="show('milk')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50">
+                    <i class="fas fa-glass-whiskey w-6 text-center text-blue-400"></i>
+                    <span class="ml-3 text-sm">Prime de Lait / „‰Õ… «·Õ·Ì»</span>
+                </a>
+                <a href="#" onclick="show('reports')" class="sidebar-item flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50">
+                    <i class="fas fa-file-pdf w-6 text-center text-purple-500"></i>
+                    <span class="ml-3 text-sm">Rapports PDF / «· ﬁ«—Ì—</span>
+                </a>
+                
+                <div class="border-t mt-4 pt-4">
+                    <a href="#" onclick="logout()" class="sidebar-item flex items-center px-6 py-3 text-red-600 hover:bg-red-50">
+                        <i class="fas fa-sign-out-alt w-6 text-center"></i>
+                        <span class="ml-3 text-sm">DÈconnexion / Œ—ÊÃ</span>
+                    </a>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="ml-64 p-6">
+            <!-- Header -->
+            <div class="glass rounded-xl p-4 mb-6 flex justify-between items-center shadow-md">
+                <div>
+                    <h1 class="text-2xl font-bold text-blue-900" id="pageTitle">Tableau de bord</h1>
+                    <p class="text-sm text-gray-600" id="currentDate"></p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleLang()" class="bg-blue-100 text-blue-900 px-4 py-2 rounded-lg hover:bg-blue-200 transition text-sm font-medium">
+                        <i class="fas fa-globe mr-2"></i>
+                        <span id="headerLangBtn">«·⁄—»Ì…</span>
+                    </button>
+                    <div class="relative cursor-pointer" onclick="show('alerts')">
+                        <i class="fas fa-bell text-2xl text-gray-600 hover:text-blue-900 transition"></i>
+                        <span id="notifBadge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center hidden animate-pulse">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard -->
+            <div id="dashboard" class="section">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="glass rounded-xl p-5 card-hover border-l-4 border-blue-500 shadow-md">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-gray-600 text-xs uppercase font-semibold">Total EmployÈs / «·„ÊŸ›Ì‰</p>
+                                <h3 class="text-3xl font-bold text-blue-900 mt-1" id="statTotal">0</h3>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-users text-xl text-blue-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="glass rounded-xl p-5 card-hover border-l-4 border-red-500 shadow-md">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-gray-600 text-xs uppercase font-semibold">Maladie (Mois) / «·„—÷</p>
+                                <h3 class="text-3xl font-bold text-red-600 mt-1" id="statMaladie">0</h3>
+                                <p class="text-xs text-gray-500">jours / √Ì«„</p>
+                            </div>
+                            <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-hospital text-xl text-red-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="glass rounded-xl p-5 card-hover border-l-4 border-green-500 shadow-md">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-gray-600 text-xs uppercase font-semibold">Repos (Mois) / «·«” —«Õ…</p>
+                                <h3 class="text-3xl font-bold text-green-600 mt-1" id="statRepos">0</h3>
+                                <p class="text-xs text-gray-500">jours / √Ì«„</p>
+                            </div>
+                            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-umbrella-beach text-xl text-green-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="glass rounded-xl p-5 card-hover border-l-4 border-yellow-500 shadow-md">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-gray-600 text-xs uppercase font-semibold">Alertes 20+ /  ‰»ÌÂ« </p>
+                                <h3 class="text-3xl font-bold text-yellow-600 mt-1" id="statAlerts">0</h3>
+                                <p class="text-xs text-gray-500">employÈs / „ÊŸ›Ì‰</p>
+                            </div>
+                            <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-exclamation-triangle text-xl text-yellow-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="glass rounded-xl p-6 shadow-md">
+                        <h3 class="text-lg font-bold text-blue-900 mb-4">Statistiques Mensuelles / «·≈Õ’«∆Ì«  «·‘Â—Ì…</h3>
+                        <canvas id="chart1" height="200"></canvas>
+                    </div>
+                    <div class="glass rounded-xl p-6 shadow-md">
+                        <h3 class="text-lg font-bold text-blue-900 mb-4">RÈpartition par CatÈgorie / «· Ê“Ì⁄ Õ”» «·’‰›</h3>
+                        <canvas id="chart2" height="200"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass rounded-xl p-6 shadow-md">
+                    <h3 class="text-lg font-bold text-blue-900 mb-4">ActivitÈ RÈcente / «·‰‘«ÿ «·√ŒÌ—</h3>
+                    <div id="activityList" class="space-y-3">
+                        <div class="flex items-center p-3 bg-blue-50 rounded-lg">
+                            <i class="fas fa-info-circle text-blue-600 mr-3"></i>
+                            <span class="text-sm text-gray-700">Bienvenue dans le systËme de suivi des congÈs</span>
+                            <span class="ml-auto text-xs text-gray-500">Maintenant</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Employees -->
+            <div id="employees" class="section hidden">
+                <div class="glass rounded-xl p-6 shadow-md mb-6">
+                    <div class="flex flex-wrap gap-3 mb-6">
+                        <button onclick="document.getElementById('excelInput').click()" class="bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg transition flex items-center shadow-md">
+                            <i class="fas fa-file-excel mr-2"></i>Importer Excel / «” Ì—«œ
+                        </button>
+                        <input type="file" id="excelInput" accept=".xlsx,.xls" class="hidden" onchange="importExcel(event)">
+                        
+                        <button onclick="openEmpModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg transition flex items-center shadow-md">
+                            <i class="fas fa-plus mr-2"></i>Ajouter / ≈÷«›…
+                        </button>
+                        
+                        <button onclick="exportPDF('general')" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg transition flex items-center shadow-md">
+                            <i class="fas fa-file-pdf mr-2"></i>Exporter PDF /  ’œÌ—
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-blue-900 text-white">
+                                <tr>
+                                    <th class="p-3 text-left rounded-tl-lg">ID</th>
+                                    <th class="p-3 text-left">Nom / «··ﬁ»</th>
+                                    <th class="p-3 text-left">PrÈnom / «·«”„</th>
+                                    <th class="p-3 text-left">Grade / «·— »…</th>
+                                    <th class="p-3 text-left">Cat / «·’‰›</th>
+                                    <th class="p-3 text-left">?tab / «·„ƒ””…</th>
+                                    <th class="p-3 text-left">Domaine / «·„Ã«·</th>
+                                    <th class="p-3 text-left rounded-tr-lg">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="empTable" class="divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Maladie -->
+            <div id="maladie" class="section hidden">
+                <div class="glass rounded-xl p-6 shadow-md mb-6">
+                    <h3 class="text-lg font-bold text-blue-900 mb-4 flex items-center">
+                        <i class="fas fa-hospital text-red-500 mr-2"></i>
+                        CongÈs Maladie / ⁄ÿ· «·„—÷
+                    </h3>
+                    
+                    <form id="maladieForm" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <select id="mEmp" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                            <option value="">Choisir employÈ / «Œ — „ÊŸ›...</option>
+                        </select>
+                        <input type="date" id="mStart" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                        <input type="date" id="mEnd" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                        <input type="text" id="mReason" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" placeholder="Motif / «·”»»">
+                        <button type="submit" class="md:col-span-4 bg-red-600 hover:bg-red-700 text-white p-2.5 rounded-lg transition shadow-md">
+                            <i class="fas fa-plus mr-2"></i>Ajouter CongÈ Maladie / ≈÷«›… ⁄ÿ· „—÷
+                        </button>
+                    </form>
+                    
+                    <table class="w-full text-sm">
+                        <thead class="bg-red-600 text-white">
+                            <tr>
+                                <th class="p-3 text-left">EmployÈ / «·„ÊŸ›</th>
+                                <th class="p-3 text-left">DÈbut / „‰</th>
+                                <th class="p-3 text-left">Fin / ≈·Ï</th>
+                                <th class="p-3 text-left">Jours / √Ì«„</th>
+                                <th class="p-3 text-left">Motif / «·”»»</th>
+                                <th class="p-3 text-left">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mTable" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Repos -->
+            <div id="repos" class="section hidden">
+                <div class="glass rounded-xl p-6 shadow-md mb-6">
+                    <h3 class="text-lg font-bold text-blue-900 mb-4 flex items-center">
+                        <i class="fas fa-umbrella-beach text-green-500 mr-2"></i>
+                        CongÈs Ordinaires / ⁄ÿ· «·«” —«Õ… «·”‰ÊÌ…
+                    </h3>
+                    
+                    <form id="reposForm" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <select id="rEmp" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                            <option value="">Choisir employÈ / «Œ — „ÊŸ›...</option>
+                        </select>
+                        <input type="date" id="rStart" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                        <input type="date" id="rEnd" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                        <input type="text" id="rNote" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" placeholder="Observation / „·«ÕŸ…">
+                        <button type="submit" class="md:col-span-4 bg-green-600 hover:bg-green-700 text-white p-2.5 rounded-lg transition shadow-md">
+                            <i class="fas fa-plus mr-2"></i>Ajouter CongÈ / ≈÷«›… ⁄ÿ·…
+                        </button>
+                    </form>
+                    
+                    <table class="w-full text-sm">
+                        <thead class="bg-green-600 text-white">
+                            <tr>
+                                <th class="p-3 text-left">EmployÈ / «·„ÊŸ›</th>
+                                <th class="p-3 text-left">DÈbut / „‰</th>
+                                <th class="p-3 text-left">Fin / ≈·Ï</th>
+                                <th class="p-3 text-left">Jours / √Ì«„</th>
+                                <th class="p-3 text-left">Reliquat / «·—’Ìœ</th>
+                                <th class="p-3 text-left">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rTable" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Absences -->
+            <div id="absences" class="section hidden">
+                <div class="glass rounded-xl p-6 shadow-md mb-6">
+                    <h3 class="text-lg font-bold text-blue-900 mb-4 flex items-center">
+                        <i class="fas fa-user-times text-orange-500 mr-2"></i>
+                        Absences Non JustifiÈes / «·€Ì«»«  €Ì— «·‘—⁄Ì…
+                    </h3>
+                    
+                    <form id="absForm" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <select id="aEmp" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                            <option value="">Choisir employÈ / «Œ — „ÊŸ›...</option>
+                        </select>
+                        <input type="date" id="aDate" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                        <input type="number" id="aHours" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" value="8" min="1" max="24">
+                        <button type="submit" class="md:col-span-3 bg-orange-600 hover:bg-orange-700 text-white p-2.5 rounded-lg transition shadow-md">
+                            <i class="fas fa-plus mr-2"></i>Enregistrer Absence /  ”ÃÌ· €Ì«»
+                        </button>
+                    </form>
+                    
+                    <table class="w-full text-sm">
+                        <thead class="bg-orange-600 text-white">
+                            <tr>
+                                <th class="p-3 text-left">EmployÈ / «·„ÊŸ›</th>
+                                <th class="p-3 text-left">Date / «· «—ÌŒ</th>
+                                <th class="p-3 text-left">Heures / «·”«⁄« </th>
+                                <th class="p-3 text-left">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="aTable" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Alerts -->
+            <div id="alerts" class="section hidden">
+                <div class="glass rounded-xl p-6 shadow-md">
+                    <h3 class="text-lg font-bold text-red-600 mb-4 flex items-center">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>
+                        Alertes +20 Jours /  ‰»ÌÂ«  +20 ÌÊ„
+                    </h3>
+                    
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Filtrer par mois /  ’›Ì… Õ”» «·‘Â—</label>
+                        <input type="month" id="alertMonth" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" onchange="renderAlerts()">
+                    </div>
+                    
+                    <table class="w-full text-sm">
+                        <thead class="bg-red-600 text-white">
+                            <tr>
+                                <th class="p-3 text-left">EmployÈ / «·„ÊŸ›</th>
+                                <th class="p-3 text-left">Maladie / „—÷</th>
+                                <th class="p-3 text-left">Repos / «” —«Õ…</th>
+                                <th class="p-3 text-left">Absences / €Ì«»</th>
+                                <th class="p-3 text-left">Total / «·„Ã„Ê⁄</th>
+                                <th class="p-3 text-left">Statut / «·Õ«·…</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alertTable" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Milk -->
+            <div id="milk" class="section hidden">
+                <div class="glass rounded-xl p-6 shadow-md">
+                    <h3 class="text-lg font-bold text-blue-900 mb-4 flex items-center">
+                        <i class="fas fa-glass-whiskey text-blue-400 mr-2"></i>
+                        Prime de Lait / „‰Õ… «·Õ·Ì»
+                    </h3>
+                    
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <button onclick="filterMilk('all')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition">Tous / «·ﬂ·</button>
+                        <button onclick="filterMilk('archives')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm transition">Archives / √—‘Ì›</button>
+                        <button onclick="filterMilk('nettoyage')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition">Nettoyage /  ‰ŸÌ›</button>
+                        <button onclick="filterMilk('jardinage')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm transition">Jardinage / »” ‰…</button>
+                        <button onclick="filterMilk('maintenance')" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm transition">Maintenance / ’Ì«‰…</button>
+                        <button onclick="filterMilk('impression')" class="bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg text-sm transition">Impression / ÿ»«⁄…</button>
+                    </div>
+                    
+                    <table class="w-full text-sm">
+                        <thead class="bg-blue-600 text-white">
+                            <tr>
+                                <th class="p-3 text-left">ID</th>
+                                <th class="p-3 text-left">Nom & PrÈnom / «·«”„</th>
+                                <th class="p-3 text-left">Grade / «·— »…</th>
+                                <th class="p-3 text-left">Domaine / «·„Ã«·</th>
+                                <th class="p-3 text-left">Cat / «·’‰›</th>
+                                <th class="p-3 text-left">?ligible / „” Õﬁ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="milkTable" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reports -->
+            <div id="reports" class="section hidden">
+                <div class="glass rounded-xl p-6 shadow-md">
+                    <h3 class="text-lg font-bold text-blue-900 mb-6">GÈnÈration des Rapports / ≈‰‘«¡ «· ﬁ«—Ì—</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                        <div onclick="exportPDF('general')" class="bg-white p-5 rounded-lg shadow hover:shadow-lg transition cursor-pointer border-2 border-blue-200 hover:border-blue-500">
+                            <i class="fas fa-file-alt text-3xl text-blue-600 mb-3"></i>
+                            <h4 class="font-bold text-gray-800">Rapport GÈnÈral / «·⁄«„</h4>
+                            <p class="text-xs text-gray-600 mt-1">Tous les employÈs</p>
+                        </div>
+                        
+                        <div onclick="exportPDF('maladie')" class="bg-white p-5 rounded-lg shadow hover:shadow-lg transition cursor-pointer border-2 border-red-200 hover:border-red-500">
+                            <i class="fas fa-hospital text-3xl text-red-600 mb-3"></i>
+                            <h4 class="font-bold text-gray-800">Rapport Maladie / «·„—÷</h4>
+                            <p class="text-xs text-gray-600 mt-1">DÈtail arrÍts maladie</p>
+                        </div>
+                        
+                        <div onclick="exportPDF('repos')" class="bg-white p-5 rounded-lg shadow hover:shadow-lg transition cursor-pointer border-2 border-green-200 hover:border-green-500">
+                            <i class="fas fa-umbrella-beach text-3xl text-green-600 mb-3"></i>
+                            <h4 class="font-bold text-gray-800">Rapport Repos / «·«” —«Õ…</h4>
+                            <p class="text-xs text-gray-600 mt-1">CongÈs annuels</p>
+                        </div>
+                        
+                        <div onclick="exportPDF('alerts')" class="bg-white p-5 rounded-lg shadow hover:shadow-lg transition cursor-pointer border-2 border-yellow-200 hover:border-yellow-500">
+                            <i class="fas fa-exclamation-triangle text-3xl text-yellow-600 mb-3"></i>
+                            <h4 class="font-bold text-gray-800">Rapport Alertes / «· ‰»ÌÂ« </h4>
+                            <p class="text-xs text-gray-600 mt-1">+20 jours</p>
+                        </div>
+                        
+                        <div onclick="exportPDF('milk')" class="bg-white p-5 rounded-lg shadow hover:shadow-lg transition cursor-pointer border-2 border-blue-200 hover:border-blue-400">
+                            <i class="fas fa-glass-whiskey text-3xl text-blue-400 mb-3"></i>
+                            <h4 class="font-bold text-gray-800">Prime de Lait / «·Õ·Ì»</h4>
+                            <p class="text-xs text-gray-600 mt-1">BÈnÈficiaires</p>
+                        </div>
+                        
+                        <div onclick="exportPDF('cumul')" class="bg-white p-5 rounded-lg shadow hover:shadow-lg transition cursor-pointer border-2 border-purple-200 hover:border-purple-500">
+                            <i class="fas fa-chart-bar text-3xl text-purple-600 mb-3"></i>
+                            <h4 class="font-bold text-gray-800">Rapport CumulÈ / «· —«ﬂ„Ì</h4>
+                            <p class="text-xs text-gray-600 mt-1">SynthËse complËte</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">PÈriode personnalisÈe / › —… „Œ’’…</label>
+                        <div class="flex gap-3">
+                            <input type="month" id="customMonth" class="border border-gray-300 rounded-lg p-2.5">
+                            <button onclick="exportCustomPDF()" class="bg-blue-900 hover:bg-blue-800 text-white px-6 py-2.5 rounded-lg transition">
+                                <i class="fas fa-calendar-alt mr-2"></i>GÈnÈrer / ≈‰‘«¡
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal EmployÈ -->
+    <div id="empModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl p-6 w-full max-w-lg scale-in shadow-2xl">
+            <h3 class="text-xl font-bold text-blue-900 mb-4">Ajouter EmployÈ / ≈÷«›… „ÊŸ›</h3>
+            <form id="empForm" class="grid grid-cols-2 gap-4">
+                <input type="text" id="eId" placeholder="ID" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                <input type="text" id="eNom" placeholder="Nom / «··ﬁ»" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                <input type="text" id="ePrenom" placeholder="PrÈnom / «·«”„" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                <input type="text" id="eGrade" placeholder="Grade / «·— »…" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                <select id="eCat" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500">
+                    <option value="A1">A1</option>
+                    <option value="A2">A2</option>
+                    <option value="A3">A3</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
+                    <option value="D">D</option>
+                </select>
+                <input type="text" id="eEtab" placeholder="?tablissement / «·„ƒ””…" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500" required>
+                <select id="eDomaine" class="border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 col-span-2">
+                    <option value="administration">Administration / ≈œ«—…</option>
+                    <option value="archives">Archives / √—‘Ì›</option>
+                    <option value="nettoyage">Nettoyage /  ‰ŸÌ›</option>
+                    <option value="jardinage">Jardinage / »” ‰…</option>
+                    <option value="maintenance">Maintenance / ’Ì«‰…</option>
+                    <option value="impression">Impression / ÿ»«⁄…</option>
+                    <option value="maintenance_auto">Maintenance VÈhicules / ’Ì«‰… ”Ì«—« </option>
+                </select>
+                <div class="col-span-2 flex justify-end gap-3 mt-2">
+                    <button type="button" onclick="closeEmpModal()" class="px-5 py-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition">Annuler / ≈·€«¡</button>
+                    <button type="submit" class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition shadow-md">Enregistrer / Õ›Ÿ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // DonnÈes
+        let employees = JSON.parse(localStorage.getItem('emp')) || [];
+        let maladies = JSON.parse(localStorage.getItem('mal')) || [];
+        let repos = JSON.parse(localStorage.getItem('rep')) || [];
+        let absences = JSON.parse(localStorage.getItem('abs')) || [];
+        let lang = 'fr';
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDate();
+            setInterval(updateDate, 60000);
+            
+            document.getElementById('loginForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                document.getElementById('userDisplay').textContent = document.getElementById('username').value;
+                initDashboard();
+            });
+
+            document.getElementById('empForm').addEventListener('submit', saveEmployee);
+            document.getElementById('maladieForm').addEventListener('submit', saveMaladie);
+            document.getElementById('reposForm').addEventListener('submit', saveRepos);
+            document.getElementById('absForm').addEventListener('submit', saveAbsence);
+        });
+
+        function updateDate() {
+            const options = {weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit'};
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'ar-TN', options);
+        }
+
+        function toggleLang() {
+            lang = lang === 'fr' ? 'ar' : 'fr';
+            document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+            document.getElementById('langBtn').textContent = lang === 'fr' ? '«·⁄—»Ì…' : 'FranÁais';
+            document.getElementById('headerLangBtn').textContent = lang === 'fr' ? '«·⁄—»Ì…' : 'FranÁais';
+            updateDate();
+        }
+
+        function show(section) {
+            document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(section).classList.remove('hidden');
+            document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+            event.target.closest('.sidebar-item').classList.add('active');
+            
+            const titles = {
+                dashboard: 'Tableau de bord / ·ÊÕ… «· Õﬂ„',
+                employees: 'Gestion EmployÈs / ≈œ«—… «·„ÊŸ›Ì‰',
+                maladie: 'CongÈs Maladie / ⁄ÿ· «·„—÷',
+                repos: 'CongÈs Ordinaires / ⁄ÿ· «·«” —«Õ…',
+                absences: 'Absences / «·€Ì«»« ',
+                alerts: 'Alertes / «· ‰»ÌÂ« ',
+                milk: 'Prime de Lait / „‰Õ… «·Õ·Ì»',
+                reports: 'Rapports PDF / «· ﬁ«—Ì—'
+            };
+            document.getElementById('pageTitle').textContent = titles[section];
+            
+            if(section === 'employees') renderEmployees();
+            if(section === 'maladie') {renderMaladie(); updateSelects();}
+            if(section === 'repos') {renderRepos(); updateSelects();}
+            if(section === 'absences') {renderAbsences(); updateSelects();}
+            if(section === 'alerts') renderAlerts();
+            if(section === 'milk') renderMilk('all');
+        }
+
+        function logout() {
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+        }
+
+        // Excel
+        function importExcel(e) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const data = new Uint8Array(ev.target.result);
+                const workbook = XLSX.read(data, {type:'array'});
+                const json = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+                
+                json.forEach(row => {
+                    employees.push({
+                        id: row.ID || row.id || Date.now(),
+                        nom: row.Nom || row.nom || '',
+                        prenom: row.Prenom || row.prenom || '',
+                        grade: row.Grade || row.grade || '',
+                        categorie: row.Categorie || row.categorie || 'B',
+                        etablissement: row.Etablissement || row.etablissement || '',
+                        domaine: row.Domaine || row.domaine || 'administration'
+                    });
+                });
+                save();
+                renderEmployees();
+                alert(json.length + ' employÈs importÈs! /  „ «” Ì—«œ ' + json.length + ' „ÊŸ›');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Employees
+        function openEmpModal() { document.getElementById('empModal').classList.remove('hidden'); }
+        function closeEmpModal() { document.getElementById('empModal').classList.add('hidden'); document.getElementById('empForm').reset(); }
+        
+        function saveEmployee(e) {
+            e.preventDefault();
+            employees.push({
+                id: document.getElementById('eId').value,
+                nom: document.getElementById('eNom').value,
+                prenom: document.getElementById('ePrenom').value,
+                grade: document.getElementById('eGrade').value,
+                categorie: document.getElementById('eCat').value,
+                etablissement: document.getElementById('eEtab').value,
+                domaine: document.getElementById('eDomaine').value
+            });
+            save();
+            renderEmployees();
+            closeEmpModal();
+        }
+
+        function deleteEmployee(id) {
+            if(confirm('Supprimer? / Õ–›ø')) {
+                employees = employees.filter(e => e.id != id);
+                save();
+                renderEmployees();
+            }
+        }
+
+        function renderEmployees() {
+            document.getElementById('empTable').innerHTML = employees.map(emp => `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-3">${emp.id}</td>
+                    <td class="p-3">${emp.nom}</td>
+                    <td class="p-3">${emp.prenom}</td>
+                    <td class="p-3">${emp.grade}</td>
+                    <td class="p-3"><span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">${emp.categorie}</span></td>
+                    <td class="p-3">${emp.etablissement}</td>
+                    <td class="p-3"><span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs">${emp.domaine}</span></td>
+                    <td class="p-3"><button onclick="deleteEmployee('${emp.id}')" class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button></td>
+                </tr>
+            `).join('');
+        }
+
+        function updateSelects() {
+            const opts = employees.map(e => `<option value="${e.id}">${e.nom} ${e.prenom}</option>`).join('');
+            ['mEmp','rEmp','aEmp'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.innerHTML = '<option value="">Choisir...</option>' + opts;
+            });
+        }
+
+        // Maladie
+        function saveMaladie(e) {
+            e.preventDefault();
+            const start = new Date(document.getElementById('mStart').value);
+            const end = new Date(document.getElementById('mEnd').value);
+            maladies.push({
+                id: Date.now(),
+                empId: document.getElementById('mEmp').value,
+                start: document.getElementById('mStart').value,
+                end: document.getElementById('mEnd').value,
+                days: Math.ceil((end-start)/(1000*60*60*24))+1,
+                reason: document.getElementById('mReason').value,
+                month: start.getMonth()+1,
+                year: start.getFullYear()
+            });
+            save();
+            renderMaladie();
+            document.getElementById('maladieForm').reset();
+            checkAlerts();
+            updateStats();
+        }
+
+        function renderMaladie() {
+            document.getElementById('mTable').innerHTML = maladies.map(m => {
+                const emp = employees.find(e => e.id == m.empId);
+                return `<tr class="hover:bg-gray-50"><td class="p-3">${emp?emp.nom+' '+emp.prenom:''}</td><td class="p-3">${m.start}</td><td class="p-3">${m.end}</td><td class="p-3 text-red-600 font-bold">${m.days}</td><td class="p-3">${m.reason||'-'}</td><td class="p-3"><button onclick="deleteMaladie(${m.id})" class="text-red-600"><i class="fas fa-trash"></i></button></td></tr>`;
+            }).join('');
+        }
+
+        function deleteMaladie(id) { maladies = maladies.filter(m => m.id != id); save(); renderMaladie(); updateStats(); }
+
+        // Repos
+        function saveRepos(e) {
+            e.preventDefault();
+            const start = new Date(document.getElementById('rStart').value);
+            const end = new Date(document.getElementById('rEnd').value);
+            const days = Math.ceil((end-start)/(1000*60*60*24))+1;
+            const used = repos.filter(r => r.empId == document.getElementById('rEmp').value && r.year == start.getFullYear()).reduce((s,r) => s+r.days, 0);
+            
+            repos.push({
+                id: Date.now(),
+                empId: document.getElementById('rEmp').value,
+                start: document.getElementById('rStart').value,
+                end: document.getElementById('rEnd').value,
+                days: days,
+                remaining: Math.max(0, 30-used-days),
+                note: document.getElementById('rNote').value,
+                month: start.getMonth()+1,
+                year: start.getFullYear()
+            });
+            save();
+            renderRepos();
+            document.getElementById('reposForm').reset();
+            checkAlerts();
+            updateStats();
+        }
+
+        function renderRepos() {
+            document.getElementById('rTable').innerHTML = repos.map(r => {
+                const emp = employees.find(e => e.id == r.empId);
+                return `<tr class="hover:bg-gray-50"><td class="p-3">${emp?emp.nom+' '+emp.prenom:''}</td><td class="p-3">${r.start}</td><td class="p-3">${r.end}</td><td class="p-3 text-green-600 font-bold">${r.days}</td><td class="p-3"><span class="bg-green-100 text-green-800 px-2 py-1 rounded">${r.remaining}</span></td><td class="p-3"><button onclick="deleteRepos(${r.id})" class="text-red-600"><i class="fas fa-trash"></i></button></td></tr>`;
+            }).join('');
+        }
+
+        function deleteRepos(id) { repos = repos.filter(r => r.id != id); save(); renderRepos(); updateStats(); }
+
+        // Absences
+        function saveAbsence(e) {
+            e.preventDefault();
+            const date = new Date(document.getElementById('aDate').value);
+            absences.push({
+                id: Date.now(),
+                empId: document.getElementById('aEmp').value,
+                date: document.getElementById('aDate').value,
+                hours: parseInt(document.getElementById('aHours').value),
+                month: date.getMonth()+1,
+                year: date.getFullYear()
+            });
+            save();
+            renderAbsences();
+            document.getElementById('absForm').reset();
+            checkAlerts();
+            updateStats();
+        }
+
+        function renderAbsences() {
+            document.getElementById('aTable').innerHTML = absences.map(a => {
+                const emp = employees.find(e => e.id == a.empId);
+                return `<tr class="hover:bg-gray-50"><td class="p-3">${emp?emp.nom+' '+emp.prenom:''}</td><td class="p-3">${a.date}</td><td class="p-3"><span class="bg-orange-100 text-orange-800 px-2 py-1 rounded">${a.hours}h</span></td><td class="p-3"><button onclick="deleteAbsence(${a.id})" class="text-red-600"><i class="fas fa-trash"></i></button></td></tr>`;
+            }).join('');
+        }
+
+        function deleteAbsence(id) { absences = absences.filter(a => a.id != id); save(); renderAbsences(); updateStats(); }
+
+        // Alerts
+        function checkAlerts() {
+            const month = new Date().getMonth()+1;
+            const year = new Date().getFullYear();
+            let count = 0;
+            
+            employees.forEach(emp => {
+                const m = maladies.filter(x => x.empId == emp.id && x.month == month && x.year == year).reduce((s,x) => s+x.days, 0);
+                const r = repos.filter(x => x.empId == emp.id && x.month == month && x.year == year).reduce((s,x) => s+x.days, 0);
+                const a = absences.filter(x => x.empId == emp.id && x.month == month && x.year == year).reduce((s,x) => s+(x.hours/8), 0);
+                if(m+r+a >= 20) count++;
+            });
+            
+            document.getElementById('alertBadge').textContent = count;
+            document.getElementById('alertBadge').classList.toggle('hidden', count == 0);
+            document.getElementById('notifBadge').textContent = count;
+            document.getElementById('notifBadge').classList.toggle('hidden', count == 0);
+            document.getElementById('statAlerts').textContent = count;
+        }
+
+        function renderAlerts() {
+            const filter = document.getElementById('alertMonth').value;
+            const [y, m] = filter ? filter.split('-').map(Number) : [new Date().getFullYear(), new Date().getMonth()+1];
+            
+            document.getElementById('alertTable').innerHTML = employees.map(emp => {
+                const mal = maladies.filter(x => x.empId == emp.id && x.month == m && x.year == y).reduce((s,x) => s+x.days, 0);
+                const rep = repos.filter(x => x.empId == emp.id && x.month == m && x.year == y).reduce((s,x) => s+x.days, 0);
+                const abs = absences.filter(x => x.empId == emp.id && x.month == m && x.year == y).reduce((s,x) => s+(x.hours/8), 0);
+                const total = mal + rep + abs;
+                
+                if(total >= 20) {
+                    return `<tr class="alert-row"><td class="p-3 font-bold">${emp.nom} ${emp.prenom}</td><td class="p-3 text-red-600">${mal}</td><td class="p-3 text-green-600">${rep}</td><td class="p-3 text-orange-600">${abs.toFixed(1)}</td><td class="p-3 font-bold text-lg">${total.toFixed(1)}</td><td class="p-3"><span class="bg-red-500 text-white px-2 py-1 rounded text-xs">ALERTE</span></td></tr>`;
+                }
+                return '';
+            }).join('');
+        }
+
+        // Milk
+        function renderMilk(filter) {
+            const domains = ['archives','nettoyage','jardinage','maintenance','impression','maintenance_auto'];
+            document.getElementById('milkTable').innerHTML = employees.filter(emp => {
+                if(filter != 'all' && emp.domaine != filter) return false;
+                if(!domains.includes(emp.domaine)) return false;
+                if(emp.domaine == 'archives' && (emp.categorie == 'A1' || emp.categorie == 'A2')) return false;
+                return true;
+            }).map(emp => `
+                <tr class="milk-row"><td class="p-3">${emp.id}</td><td class="p-3 font-semibold">${emp.nom} ${emp.prenom}</td><td class="p-3">${emp.grade}</td><td class="p-3"><span class="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">${emp.domaine}</span></td><td class="p-3">${emp.categorie}</td><td class="p-3"><span class="bg-green-500 text-white px-3 py-1 rounded-full text-xs"><i class="fas fa-check mr-1"></i> OUI</span></td></tr>
+            `).join('');
+        }
+
+        function filterMilk(d) { renderMilk(d); }
+
+        // PDF
+        function exportPDF(type) {
+            const {jsPDF} = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(30,58,138);
+            doc.rect(0,0,210,35,'F');
+            doc.setTextColor(255,255,255);
+            doc.setFontSize(16);
+            doc.text('Direction RÈgionale de la Justice - Kasserine', 105, 15, {align:'center'});
+            doc.setFontSize(12);
+            
+            const titles = {general:'Rapport GÈnÈral', maladie:'Rapport Maladie', repos:'Rapport Repos', alerts:'Rapport Alertes', milk:'Rapport Prime de Lait', cumul:'Rapport CumulÈ'};
+            doc.text(titles[type], 105, 25, {align:'center'});
+            
+            let y = 45;
+            const m = new Date().getMonth()+1;
+            const yr = new Date().getFullYear();
+            doc.setTextColor(0,0,0);
+            doc.text(`PÈriode: ${m}/${yr}`, 20, y);
+            
+            if(type == 'general') {
+                const data = employees.map(emp => {
+                    const mal = maladies.filter(x => x.empId == emp.id && x.month == m && x.year == yr).reduce((s,x) => s+x.days, 0);
+                    const rep = repos.filter(x => x.empId == emp.id && x.month == m && x.year == yr).reduce((s,x) => s+x.days, 0);
+                    const abs = absences.filter(x => x.empId == emp.id && x.month == m && x.year == yr).reduce((s,x) => s+(x.hours/8), 0);
+                    return [emp.id, emp.nom+' '+emp.prenom, emp.grade, mal, rep, abs.toFixed(1), (mal+rep+abs).toFixed(1)];
+                });
+                doc.autoTable({startY:y+10, head:[['ID','Nom','Grade','Maladie','Repos','Absences','Total']], body:data, theme:'grid', headStyles:{fillColor:[30,58,138]}});
+            }
+            
+            doc.save(`rapport_${type}_${m}_${yr}.pdf`);
+        }
+
+        function exportCustomPDF() {
+            const period = document.getElementById('customMonth').value;
+            if(!period) return alert('SÈlectionnez une pÈriode / «Œ — › —…');
+            exportPDF('general');
+        }
+
+        // Dashboard
+        function initDashboard() {
+            updateStats();
+            checkAlerts();
+            
+            const ctx1 = document.getElementById('chart1').getContext('2d');
+            const yr = new Date().getFullYear();
+            
+            new Chart(ctx1, {
+                type:'bar',
+                data:{
+                    labels:['Jan','FÈv','Mar','Avr','Mai','Juin','Juil','Ao˚t','Sep','Oct','Nov','DÈc'],
+                    datasets:[
+                        {label:'Maladie', data:Array(12).fill(0).map((_,i) => maladies.filter(x => x.month == i+1 && x.year == yr).reduce((s,x) => s+x.days, 0)), backgroundColor:'rgba(239,68,68,0.7)'},
+                        {label:'Repos', data:Array(12).fill(0).map((_,i) => repos.filter(x => x.month == i+1 && x.year == yr).reduce((s,x) => s+x.days, 0)), backgroundColor:'rgba(34,197,94,0.7)'}
+                    ]
+                },
+                options:{responsive:true, scales:{y:{beginAtZero:true}}}
+            });
+            
+            const cats = {};
+            employees.forEach(e => cats[e.categorie] = (cats[e.categorie] || 0) + 1);
+            new Chart(document.getElementById('chart2'), {
+                type:'doughnut',
+                data:{labels:Object.keys(cats), datasets:[{data:Object.values(cats), backgroundColor:['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899']}]}
+            });
+        }
+
+        function updateStats() {
+            const m = new Date().getMonth()+1;
+            const y = new Date().getFullYear();
+            document.getElementById('statTotal').textContent = employees.length;
+            document.getElementById('statMaladie').textContent = maladies.filter(x => x.month == m && x.year == y).reduce((s,x) => s+x.days, 0);
+            document.getElementById('statRepos').textContent = repos.filter(x => x.month == m && x.year == y).reduce((s,x) => s+x.days, 0);
+        }
+
+        function save() {
+            localStorage.setItem('emp', JSON.stringify(employees));
+            localStorage.setItem('mal', JSON.stringify(maladies));
+            localStorage.setItem('rep', JSON.stringify(repos));
+            localStorage.setItem('abs', JSON.stringify(absences));
+        }
+    </script>
+</body>
+</html>
